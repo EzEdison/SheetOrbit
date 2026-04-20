@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheetOrbit - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #fdfdfd;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(26, 115, 232, 0.04) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(23, 78, 166, 0.02) 0px, transparent 50%),
+                linear-gradient(rgba(26, 115, 232, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(26, 115, 232, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            display: block;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .nav-header {
+            background: #ffffff;
+            padding: 20px 40px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        #quarterSelector {
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid #dadce0;
+            font-size: 13px;
+            color: #3c4043;
+            cursor: pointer;
+            background: white;
+            outline: none;
+        }
+        #quarterSelector:focus { border-color: #1a73e8; }
+        .nav-header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #202124;
+            letter-spacing: -0.8px;
+            margin: 0;
+        }
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 24px;
+        }
+        .stats-overview {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            margin-bottom: 48px;
+        }
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-card h3 { font-size: 12px; color: #5f6368; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+        .stat-card .value { font-size: 36px; font-weight: 800; color: #1a73e8; margin-top: 10px; display: block; }
+        
+        .chart-section {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            margin-bottom: 48px;
+            height: 400px;
+        }
+
+        .chart-section.pie-chart {
+            height: 300px; /* Adjust height for pie chart */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .feature-item {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            text-decoration: none;
+            color: #3c4043;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: all 0.2s;
+        }
+        .feature-item:hover {
+            border-color: #1a73e8;
+            background: #f8fbff;
+            box-shadow: 0 4px 15px rgba(26,115,232,0.1);
+        }
+        .feature-icon { font-size: 24px; width: 48px; height: 48px; background: #f1f3f4; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+        .feature-item:hover .feature-icon { background: #e8f0fe; }
+        .feature-text b { display: block; font-size: 16px; color: #202124; }
+        .feature-text p { margin: 4px 0 0; font-size: 13px; color: #5f6368; }
+    </style>
+</head>
+<body>
+    <div class="nav-header">
+        <h1 id="dynamicHeader">SheetOrbit <span class="header-view-type">Dashboard</span></h1>
+        <div class="header-actions">
+            <select id="quarterSelector">
+                <option value="all">Full Year</option>
+                <option value="1">Q1 (Jan - Mar)</option>
+                <option value="2">Q2 (Apr - Jun)</option>
+                <option value="3">Q3 (Jul - Sep)</option>
+                <option value="4">Q4 (Oct - Dec)</option>
+            </select>
+            <a href="index.html" class="nav-btn primary">🏠 Home</a>
+        </div>
+    </div>
+
+    <div class="dashboard-container">
+        <div class="stats-overview" id="statsOverview">
+            <div class="stat-card"><h3>Reserve Leads</h3><span class="value" id="valRecords">0</span></div>
+            <div class="stat-card"><h3>Integration Logs</h3><span class="value" id="valTally">0</span></div>
+            <div class="stat-card"><h3>Tracker Records</h3><span class="value" id="valWork">0</span></div>
+            <div class="stat-card"><h3>Sold Summary</h3><span class="value" id="valSold">0</span></div>
+        </div>
+
+        <div class="chart-section">
+            <h2 style="font-size: 16px; margin-bottom: 24px; color: #202124; font-weight: 600;" id="chartTitle">Monthly Performance</h2>
+            <div style="height: calc(100% - 40px);"><canvas id="trendsChart"></canvas></div>
+        </div>
+
+        <div class="chart-section pie-chart">
+            <h2 style="font-size: 16px; margin-bottom: 24px; color: #202124; font-weight: 600;">Lead Status Distribution</h2>
+            <div style="height: calc(100% - 40px); width: 100%; max-width: 300px;"><canvas id="statusPieChart"></canvas></div>
+        </div>
+
+        <h2 style="font-size: 20px; margin-bottom: 24px; color: #202124;">Quick Access</h2>
+        <div class="feature-grid">
+            <a href="tracker.html" class="feature-item">
+                <div class="feature-icon">📅</div>
+                <div class="feature-text"><b>Monthly Tracker</b><p>Daily performance & logs</p></div>
+            </a>
+            <a href="tracker.html?view=quarterly" class="feature-item">
+                <div class="feature-icon">📊</div>
+                <div class="feature-text"><b>Quarterly Reports</b><p>Yearly aggregation data</p></div>
+            </a>
+            <a href="reserveLeads.html" class="feature-item">
+                <div class="feature-icon">📋</div>
+                <div class="feature-text"><b>Reserve Leads</b><p>Backup documentation</p></div>
+            </a>
+            <a href="integrations.html" class="feature-item">
+                <div class="feature-icon">⚙️</div>
+                <div class="feature-text"><b>Integrations</b><p>System sync & activity</p></div>
+            </a>
+        </div>
+    </div>
+
+    <div id="globalLoader" class="loading-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(2px); display: flex; justify-content: center; align-items: center; z-index: 10000;">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebase-config.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        let trendsChartInstance = null;
+        let statusPieChartInstance = null;
+
+        function renderTrendsChart(labels, data) {
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+            if (trendsChartInstance) trendsChartInstance.destroy();
+            trendsChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Leads',
+                        data: data,
+                        borderColor: '#1a73e8',
+                        backgroundColor: 'rgba(26, 115, 232, 0.05)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#1a73e8',
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Monthly Goal',
+                        data: labels.map(() => 500), // Baseline target of 500 leads per month
+                        borderColor: '#d93025',
+                        borderWidth: 2,
+                        borderDash: [5, 5], // Makes the line dashed
+                        fill: false,
+                        pointRadius: 0, // Hides points on the target line
+                        tension: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { 
+                            display: true,
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 11, weight: '600' }
+                            }
+                        } 
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f3f4' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderStatusPieChart(cold, warm, hot) {
+            const ctx = document.getElementById('statusPieChart').getContext('2d');
+            if (statusPieChartInstance) statusPieChartInstance.destroy();
+            statusPieChartInstance = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Cold Leads', 'Warm Leads', 'Hot Leads'],
+                    datasets: [{
+                        data: [cold, warm, hot],
+                        backgroundColor: [
+                            '#1976d2', // Blue for Cold
+                            '#e65100', // Orange for Warm
+                            '#c62828'  // Red for Hot
+                        ],
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 12 }
+                            }
+                        },
+                        title: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateDashboard(leads, selectedQuarter, reserveLeads = [], syncLogs = []) {
+                    const currentYear = new Date().getFullYear();
+                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    const monthlyTotals = new Array(12).fill(0);
+                    
+                    let tally = 0, sold = 0, workDays = 0, coldLeads = 0, warmLeads = 0, hotLeads = 0;
+                    let recordCount = 0;
+
+                    const quarterMap = {
+                        'all': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+                        '1': [0, 1, 2],
+                        '2': [3, 4, 5],
+                        '3': [6, 7, 8],
+                        '4': [9, 10, 11]
+                    };
+                    const targetMonths = quarterMap[selectedQuarter];
+                    
+                    leads.forEach(l => {
+                        if (l.isWeeklyTotal || !l.created) return;
+                        const d = new Date(l.created);
+                        const month = d.getMonth();
+                        if (d.getFullYear() !== currentYear || !targetMonths.includes(month)) return;
+
+                        recordCount++;
+                        const rowSum = Object.values(l).reduce((sum, val) => (typeof val === 'number' ? sum + val : sum), 0);
+                        
+                        monthlyTotals[d.getMonth()] += rowSum;
+                        tally += rowSum;
+                        sold += (Number(l.sold) || 0);
+                        if (rowSum > 0) workDays++;
+                        
+                        coldLeads += (Number(l.coldLead) || 0);
+                        warmLeads += (Number(l.warmLead) || 0);
+                        hotLeads += (Number(l.hotLead) || 0);
+                    });
+
+                    const titlePrefix = selectedQuarter === 'all' ? currentYear : `Q${selectedQuarter} ${currentYear}`;
+                    document.getElementById('chartTitle').innerText = `${titlePrefix} Monthly Performance`;
+                    document.getElementById('valRecords').innerText = reserveLeads.length;
+                    document.getElementById('valTally').innerText = syncLogs.length;
+                    document.getElementById('valWork').innerText = recordCount;
+                    document.getElementById('valSold').innerText = sold.toLocaleString();
+
+                    const chartLabels = targetMonths.map(m => months[m]);
+                    const chartData = targetMonths.map(m => monthlyTotals[m]);
+
+                    renderStatusPieChart(coldLeads, warmLeads, hotLeads);
+                    renderTrendsChart(chartLabels, chartData);
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const header = document.getElementById('dynamicHeader');
+                const photoURL = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}&background=random`;
+                
+                const hour = new Date().getHours();
+                let greeting = "Good Evening";
+                if (hour < 12) greeting = "Good Morning";
+                else if (hour < 18) greeting = "Good Afternoon";
+
+                header.innerHTML = `
+                    <div class="header-profile-container">
+                        <img src="${photoURL}" class="header-profile-pic" id="profileDropdownTrigger">
+                        <div class="profile-dropdown" id="profileDropdown">
+                            <a href="Profile.html">
+                                <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                                Settings
+                            </a>
+                            <a href="#" id="headerLogout">
+                                <svg viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                                Log Out
+                            </a>
+                        </div>
+                    </div>
+                    <span style="color:#5f6368; font-size:14px; margin-left:10px; font-weight:400;">${greeting}, ${user.displayName || 'User'}!</span>
+                    <span style="margin-left: 15px;">SheetOrbit <span class="header-view-type">Dashboard</span></span>`;
+                
+                const trigger = document.getElementById('profileDropdownTrigger');
+                const dropdown = document.getElementById('profileDropdown');
+                trigger.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+                document.addEventListener('click', () => dropdown.classList.remove('show'));
+                document.getElementById('headerLogout').addEventListener('click', () => { signOut(auth).then(() => window.location.href = 'LogInPage.html'); });
+
+                const loader = document.getElementById('globalLoader');
+                loader.style.display = 'flex';
+
+                const loaderTimeout = setTimeout(() => {
+                    if (loader.style.display === 'flex') {
+                        loader.style.display = 'none';
+                        alert("The server is taking too long to respond. Please check your connection.");
+                    }
+                }, 10000);
+                
+                try {
+                    // Fetch from all four collections simultaneously
+                    const [userSnap, trackerSnap, reserveSnap, logsSnap] = await Promise.all([
+                        getDoc(doc(db, "users", user.uid)),
+                        getDoc(doc(db, "leadsTracker", user.uid)),
+                        getDoc(doc(db, "reserveLeads", user.uid)),
+                        getDoc(doc(db, "integrationLogs", user.uid))
+                    ]);
+
+                    if (userSnap.exists() || trackerSnap.exists() || reserveSnap.exists() || logsSnap.exists()) {
+                        const userData = userSnap.data() || {};
+                        const trackerData = trackerSnap.data() || {};
+                        const reserveData = reserveSnap.data() || {};
+                        const logsData = logsSnap.data() || {};
+                        
+                        const leads = trackerData.leads || userData.leads || []; // Support migration
+                        const reserveLeads = reserveData.leads || userData.reserveLeads || [];
+                        const syncLogs = logsData.logs || userData.syncLogs || [];
+                        const selector = document.getElementById('quarterSelector');
+
+                        // Initial render
+                        updateDashboard(leads, selector.value, reserveLeads, syncLogs);
+
+                        // Handle selection changes
+                        selector.addEventListener('change', () => {
+                            updateDashboard(leads, selector.value, reserveLeads, syncLogs);
+                        });
+                    }
+                } catch (err) {
+                    console.error("Data load error:", err);
+                } finally {
+                    clearTimeout(loaderTimeout);
+                    loader.style.display = 'none';
+                }
+            } else {
+                window.location.href = 'LogInPage.html';
+            }
+        });
+    </script>
+</body>
+</html>

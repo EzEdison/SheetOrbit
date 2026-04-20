@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrations & Updates - Leads Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { 
+            background-color: #f8f9fa; 
+            display: block; 
+            height: auto; 
+            overflow-y: auto; 
+        }
+        .container { 
+            background: transparent; 
+            overflow: visible; 
+        }
+        .integrations-container {
+            padding: 20px 24px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .integration-section {
+            background: transparent;
+            border: none;
+            padding: 0;
+            margin-bottom: 24px;
+        }
+        .integration-section h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #1a73e8;
+            font-weight: 600;
+            text-align: center;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #f1f3f4;
+            color: #5f6368;
+            margin-bottom: 12px;
+        }
+        .activity-log {
+            background: #ffffff;
+            color: #3c4043;
+            padding: 16px 20px;
+            border-radius: 12px;
+            border: 1px solid #e0e0e0;
+            font-family: 'Roboto', sans-serif;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            position: relative;
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+        .activity-log:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+        }
+        .activity-log div {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #f1f3f4;
+            padding: 10px 0;
+        }
+        .activity-log div:last-child {
+            border-bottom: none;
+        }
+        .status-done {
+            color: #1e8e3e;
+            font-weight: 600;
+        }
+        .log-label {
+            font-weight: 600;
+            min-width: 150px;
+            color: #1a73e8;
+            font-size: 13px;
+        }
+        .arrow-indicator {
+            color: #1a73e8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #e8f0fe;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 16px;
+            margin: 0 10px;
+        }
+        .nav-header {
+            background: #ffffff;
+            padding: 20px 40px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        [contenteditable="true"], .log-date-picker, .log-time-picker {
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            padding: 0 4px;
+            transition: background 0.2s, border-color 0.2s;
+            border-radius: 2px;
+        }
+        [contenteditable="true"]:hover, .log-date-picker:hover, .log-time-picker:hover {
+            background: #f1f3f4;
+            border-bottom-color: #dadce0;
+        }
+        [contenteditable="true"]:focus, .log-date-picker:focus, .log-time-picker:focus {
+            background: #e8f0fe;
+            border-bottom: 1px solid #1a73e8;
+        }
+        .log-date-picker, .log-time-picker {
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 14px;
+            color: #3c4043;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-header">
+        <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto;">
+            <h1 id="dynamicHeader">SheetOrbit <span class="header-view-type">Integrations</span></h1>
+            <div style="display: flex; gap: 12px;">
+                <a href="Dashboard.html" class="nav-btn">🚀 Dashboard</a>
+                <a href="index.html" class="nav-btn primary">🏠 Home</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="integrations-container">
+            <div class="integration-section">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 32px;">
+                    <h2>Recent Activity & Sync Logs</h2>
+                    <div style="display: flex; gap: 12px;">
+                        <button id="addLogBtn" class="nav-btn primary">➕ Add New Entry</button>
+                        <button id="saveLogsBtn" class="nav-btn primary" style="background: #1e8e3e;">💾 Save Changes</button>
+                    </div>
+                </div>
+                <div id="logsContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="globalLoader" class="loading-overlay" style="display: flex;">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <div id="toast">
+        <span class="toast-checkmark">✓</span>
+        <span id="toastMessage">Changes saved</span>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebase-config.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const logsContainer = document.getElementById('logsContainer');
+        const addLogBtn = document.getElementById('addLogBtn');
+        const saveLogsBtn = document.getElementById('saveLogsBtn');
+        let currentUser = null;
+        let logs = [];
+        let isInitialLoad = true;
+        let hasUnsavedChanges = false;
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => { clearTimeout(timeout); func(...args); };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        function toggleLoader(show) {
+            const loader = document.getElementById('globalLoader');
+            if (loader) loader.style.display = show ? 'flex' : 'none';
+        }
+
+        let toastTimeout;
+        function showToast(message = 'Changes saved') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            if (toast && toastMsg) {
+                toastMsg.textContent = message;
+                toast.classList.add('show');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+            }
+        }
+
+        async function saveLogs(showUI = true) {
+            if (!currentUser || isInitialLoad) return; // Prevent overwriting during initial fetch
+            if (showUI) toggleLoader(true);
+            
+            const logEntries = [];
+            document.querySelectorAll('.activity-log').forEach(logDiv => {
+                const datePicker = logDiv.querySelector('.log-date-picker');
+                const timePicker = logDiv.querySelector('.log-time-picker');
+                const fields = logDiv.querySelectorAll('[contenteditable="true"]');
+                
+                let dateStr = 'N/A';
+                if (datePicker.value) {
+                    const d = new Date(datePicker.value + 'T' + (timePicker.value || '00:00'));
+                    if (!isNaN(d)) {
+                        dateStr = d.toISOString();
+                    }
+                }
+
+                logEntries.push({ date: dateStr, record: fields[0].innerText, amount: fields[1].innerText, updated: fields[2].innerText, integrated: fields[3].innerText, tool: fields[4].innerText });
+            });
+            
+            try {
+                await setDoc(doc(db, "integrationLogs", currentUser.uid), { 
+                    logs: logEntries 
+                });
+                hasUnsavedChanges = false;
+                if (showUI) showToast("Integration logs updated");
+            } catch (err) { 
+                console.error("Error saving logs:", err); 
+            } finally {
+                if (showUI) toggleLoader(false);
+            }
+        }
+
+        function createLogHtml(log) {
+            let dateVal = '';
+            let timeVal = '';
+            if (log.date && log.date !== 'N/A') {
+                const d = new Date(log.date);
+                if (!isNaN(d)) {
+                    dateVal = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                    timeVal = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+                }
+            }
+
+            const isDone = log.integrated && (log.integrated.toLowerCase().includes('done') || log.integrated.toLowerCase().includes('complete'));
+            const statusClass = isDone ? 'status-done' : '';
+
+            const div = document.createElement('div');
+            div.className = 'activity-log';
+            div.innerHTML = `
+                <div><span class="log-label">Date:</span> 
+                    <input type="date" class="log-date-picker" value="${dateVal}">
+                    <input type="time" class="log-time-picker" value="${timeVal}">
+                </div>
+                <div><span class="log-label">Record:</span> <span contenteditable="true">${log.record}</span></div>
+                <div><span class="log-label">Amount of Records:</span> <span contenteditable="true">${log.amount}</span></div>
+                <div><span class="log-label">Updated:</span> <span contenteditable="true">${log.updated}</span></div>
+                <div><span class="log-label">Integrated:</span> <span contenteditable="true" class="status-field ${statusClass}">${log.integrated}</span> <span class="arrow-indicator">➜</span> <span contenteditable="true">${log.tool}</span></div>
+                <button class="action-btn delete" style="margin-top: 15px; font-size: 10px; opacity: 0.6; padding: 4px 8px;">Remove Log</button>
+            `;
+
+            const statusField = div.querySelector('.status-field');
+            statusField.addEventListener('input', () => {
+                const text = statusField.innerText.toLowerCase();
+                if (text.includes('done') || text.includes('complete')) {
+                    statusField.classList.add('status-done');
+                } else {
+                    statusField.classList.remove('status-done');
+                }
+            });
+
+            div.querySelector('.delete').addEventListener('click', () => { 
+                div.remove(); 
+                hasUnsavedChanges = true;
+                saveLogs(false);
+            });
+            return div;
+        }
+
+        const debouncedSave = debounce(() => saveLogs(false), 1000);
+        logsContainer.addEventListener('input', () => {
+            hasUnsavedChanges = true;
+            debouncedSave();
+        });
+        logsContainer.addEventListener('change', (e) => {
+            if (e.target.type === 'date' || e.target.type === 'time') {
+                hasUnsavedChanges = true;
+                debouncedSave();
+            }
+        });
+
+        addLogBtn.addEventListener('click', () => {
+            const newLog = { date: new Date().toISOString(), record: 'NEW BATCH', amount: '0', updated: 'N/A', integrated: 'PENDING', tool: 'Target System' };
+            logsContainer.prepend(createLogHtml(newLog));
+            hasUnsavedChanges = true;
+            saveLogs(false);
+        });
+
+        saveLogsBtn.addEventListener('click', () => saveLogs(true));
+
+        // Global Navigation Interceptor
+        document.querySelectorAll('a[href]').forEach(link => {
+            link.addEventListener('click', async (e) => {
+                if (link.hostname === window.location.hostname && !link.hash) {
+                    e.preventDefault();
+                    toggleLoader(true);
+                    try {
+                        await saveLogs(false);
+                    } finally {
+                        window.location.href = link.href;
+                    }
+                }
+            });
+        });
+
+        window.addEventListener('beforeunload', (e) => {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+
+                if (!isInitialLoad) return; // Prevent overwriting user input on re-auth
+
+                try {
+                    // Profile Header Logic
+                    const header = document.getElementById('dynamicHeader');
+                    const photoURL = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}&background=random`;
+                    
+                    const hour = new Date().getHours();
+                    let greeting = "Good Evening";
+                    if (hour < 12) greeting = "Good Morning";
+                    else if (hour < 18) greeting = "Good Afternoon";
+
+                    header.innerHTML = `
+                        <div class="header-profile-container">
+                            <img src="${photoURL}" class="header-profile-pic" id="profileDropdownTrigger" alt="Profile">
+                            <div class="profile-dropdown" id="profileDropdown">
+                                    <a href="Profile.html">
+                                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                                        Settings
+                                    </a>
+                                    <a href="#" id="headerLogout">
+                                        <svg viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                                        Log Out
+                                    </a>
+                            </div>
+                        </div>
+                        <span style="color:#5f6368; font-size:14px; margin-left:10px; font-weight:400;">${greeting}, ${user.displayName || 'User'}!</span>
+                        <span style="margin-left: 15px;">SheetOrbit <span class="header-view-type">Integrations</span></span>`;
+                    
+                    const trigger = document.getElementById('profileDropdownTrigger');
+                    const dropdown = document.getElementById('profileDropdown');
+                    trigger.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+                    document.addEventListener('click', () => dropdown.classList.remove('show'));
+                    document.getElementById('headerLogout').addEventListener('click', () => { signOut(auth).then(() => window.location.href = 'LogInPage.html'); });
+
+                    toggleLoader(true);
+
+                    const loaderTimeout = setTimeout(() => {
+                        const loader = document.getElementById('globalLoader');
+                        if (loader && loader.style.display === 'flex') {
+                            toggleLoader(false);
+                            showToast("Database connection timeout. Loading stopped.");
+                        }
+                    }, 10000);
+                    
+                    // Fetch from dedicated integrationLogs collection
+                    const logsRef = doc(db, "integrationLogs", user.uid);
+                    const logsSnap = await getDoc(logsRef);
+                    
+                    if (logsSnap.exists()) {
+                        logs = logsSnap.data().logs || [];
+                        logsContainer.innerHTML = '';
+                        logs.forEach(log => logsContainer.appendChild(createLogHtml(log)));
+                    } else {
+                        // Migration support: check legacy users collection
+                        const legacySnap = await getDoc(doc(db, "users", user.uid));
+                        logs = legacySnap.data()?.syncLogs || [];
+                        logsContainer.innerHTML = '';
+                        logs.forEach(log => logsContainer.appendChild(createLogHtml(log)));
+                    }
+                    clearTimeout(loaderTimeout);
+                } catch (err) {
+                    console.error("Initialization error:", err);
+                } finally {
+                    isInitialLoad = false;
+                    toggleLoader(false);
+                }
+            } else {
+                window.location.href = 'LogInPage.html';
+            }
+        });
+    </script>
+</body>
+</html>

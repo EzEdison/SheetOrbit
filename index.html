@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheetOrbit - Professional Lead Management</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background-color: #fdfdfd;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(26, 115, 232, 0.04) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(23, 78, 166, 0.02) 0px, transparent 50%),
+                linear-gradient(rgba(26, 115, 232, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(26, 115, 232, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+            display: block; /* Override global flex display */
+            height: auto; /* Allow height to expand with content */
+            overflow-y: auto; /* Enable vertical scrolling */
+            overflow-x: hidden; /* Keep horizontal overflow hidden */
+        }
+        /* Top Navigation Header */
+        .home-top-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 40px;
+            background: transparent;
+            border-bottom: 1px solid transparent;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        .home-top-nav.scrolled {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid #1a73e8;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .nav-logo {
+            font-size: 20px;
+            font-weight: 800;
+            color: white;
+            text-decoration: none;
+            letter-spacing: -1.2px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: color 0.3s ease;
+        }
+        .home-top-nav.scrolled .nav-logo { color: #1a73e8; }
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        .nav-link-item {
+            text-decoration: none;
+            color: rgba(255, 255, 255, 1);
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 4px 0;
+        }
+        .home-top-nav.scrolled .nav-link-item { color: #5f6368; }
+        
+        .nav-link-item::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 0;
+            background-color: #1a73e8;
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link-item:hover::after {
+            width: 100%;
+        }
+
+        /* Button adaptations for Transparent vs White Nav */
+        .home-top-nav .nav-btn {
+            background: transparent;
+            color: white;
+            border-color: rgba(255, 255, 255, 0.5);
+            transition: all 0.3s ease;
+        }
+        .home-top-nav .nav-btn.primary {
+            background: white;
+            color: #1a73e8;
+        }
+
+        /* Scrolled state button colors (Darker text/borders for white background) */
+        .home-top-nav.scrolled .nav-btn {
+            background: #f1f3f4;
+            color: #3c4043;
+            border-color: #dadce0;
+        }
+        .home-top-nav.scrolled .nav-btn.primary {
+            background: #1a73e8;
+            color: white;
+            border-color: transparent;
+        }
+
+        .nav-link-item:hover { color: #1a73e8; opacity: 1; }
+
+        .hero-section {
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.05), transparent 40%),
+                linear-gradient(135deg, #1a73e8 0%, #174ea6 100%);
+            color: white;
+            padding: 80px 24px;
+            text-align: center;
+            border-bottom-left-radius: 50% 20px;
+            border-bottom-right-radius: 50% 20px;
+        }
+        .hero-section h1 {
+            font-size: 48px;
+            font-weight: 800;
+            color: white;
+            margin: 0;
+            justify-content: center;
+            letter-spacing: -1.5px;
+        }
+        .hero-section p {
+            font-size: 18px;
+            opacity: 0.9;
+            margin-top: 10px;
+            margin-bottom: 30px;
+        }
+        .home-container {
+            max-width: 1400px;
+            margin: -60px auto 80px;
+            padding: 0 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 32px;
+            justify-content: center; /* Center grid items when they don't fill the row */
+        }
+        .feature-card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            text-decoration: none;
+            color: #3c4043;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+            border-color: #1a73e8;
+        }
+        .icon-circle {
+            width: 64px;
+            height: 64px;
+            background: #f1f3f4;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 2px solid #f1f3f4;
+            transition: all 0.3s;
+        }
+        .icon-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .feature-card:hover .icon-circle {
+            border-color: #1a73e8;
+            transform: scale(1.1) rotate(5deg);
+        }
+        .feature-card h2 {
+            font-size: 20px;
+            margin: 0 0 12px;
+            color: #202124;
+        }
+        .feature-card p {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #5f6368;
+        }
+        /* New Sections Design */
+        .content-section {
+            max-width: 1000px;
+            margin: 60px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 24px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+        .content-section h2 {
+            color: #1a73e8;
+            font-size: 32px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .contact-form {
+            display: grid;
+            gap: 16px;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .contact-input {
+            padding: 12px 16px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .contact-btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .contact-btn:hover { background: #1765cc; }
+        
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: center;
+        }
+        @media (max-width: 768px) {
+            .about-grid { grid-template-columns: 1fr; }
+            .home-top-nav { padding: 12px 20px; }
+            .nav-links { gap: 12px; }
+            .nav-link-item { font-size: 12px; }
+            .hero-section h1 { font-size: 36px; }
+        }
+        .hero-actions {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+        }
+        .hero-btn {
+            padding: 12px 32px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .hero-btn.primary {
+            background: white;
+            color: #1a73e8;
+        }
+        .hero-btn.outline {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        .hero-btn:hover {
+            transform: scale(1.05) translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        footer {
+            margin-top: auto;
+            padding: 40px 24px;
+            text-align: center;
+            border-top: 1px solid #e0e0e0;
+            color: #5f6368;
+            font-size: 13px;
+        }
+        footer a {
+            color: #1a73e8;
+            text-decoration: none;
+            font-weight: 600;
+            margin-left: 12px;
+            transition: color 0.2s;
+        }
+        .social-links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 16px;
+        }
+        .social-links a {
+            margin-left: 0;
+        }
+        .social-links svg {
+            width: 20px;
+            height: 20px;
+            fill: #5f6368;
+            transition: fill 0.2s, transform 0.2s;
+        }
+        .social-links a:hover svg {
+            fill: #1a73e8;
+            transform: translateY(-2px);
+        }
+        footer a:hover {
+            color: #174ea6;
+            text-decoration: underline;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <nav class="home-top-nav">
+        <a href="#" class="nav-logo">SheetOrbit</a>
+        <div class="nav-links">
+            <a href="#about" class="nav-link-item">About Us</a>
+            <a href="#contact" class="nav-link-item">Contact Us</a>
+            <div id="topAuthButtons">
+                <a href="LogInPage.html" class="nav-btn" style="margin-right: 8px;">Log In</a>
+                <a href="SignUp.html" class="nav-btn primary">Sign Up</a>
+            </div>
+            <div id="topUserActions" style="display: none;"></div>
+        </div>
+    </nav>
+
+    <div class="hero-section">
+        <h1>SheetOrbit</h1>
+        <div id="welcomeMessage" style="display:none; font-size: 24px; margin-bottom: 20px; font-weight: 600;">Welcome, <span id="userNameDisplay"></span>!</div>
+        <p>Advanced Lead Tracking & System Synchronization</p>
+        <div class="hero-actions" id="authButtons">
+            <a href="SignUp.html" class="hero-btn primary">Get Started</a>
+            <a href="LogInPage.html" class="hero-btn outline">Log In</a>
+        </div>
+    </div>
+
+    <div class="home-container">
+        <a href="Dashboard.html" class="feature-card">
+            <div class="icon-circle">🚀</div>
+            <h2>Live Dashboard</h2>
+            <p>Access your key performance indicators and high-level statistics in one streamlined view.</p>
+        </a>
+        <a href="tracker.html" class="feature-card">
+            <div class="icon-circle">📅</div>
+            <h2>Monthly Tracker</h2>
+            <p>Monitor daily lead tallies with automated weekly summaries and real-time performance tracking.</p>
+        </a>
+        <a href="tracker.html?view=quarterly" class="feature-card">
+            <div class="icon-circle">📊</div>
+            <h2>Quarterly Reports</h2>
+            <p>Analyze long-term trends and quarterly work day counts with aggregated data visualization.</p>
+        </a>
+        <a href="reserveLeads.html" class="feature-card">
+            <div class="icon-circle">📋</div>
+            <h2>Reserve Leads</h2>
+            <p>Manage your overflow lead lists, documentation links, and backup records in one secure place.</p>
+        </a>
+        <a href="integrations.html" class="feature-card">
+            <div class="icon-circle">⚙️</div>
+            <h2>Integrations</h2>
+            <p>Manage system updates, API connections, and view your detailed synchronization activity logs.</p>
+        </a>
+    </div>
+
+    <section id="about" class="content-section">
+        <h2>About Us</h2>
+        <div class="about-grid">
+            <div>
+                <p>SheetOrbit was founded with a singular vision: to bridge the gap between complex lead data and actionable business intelligence. We believe that managing your pipeline shouldn't feel like a chore.</p>
+                <p>Our platform combines the familiarity of spreadsheets with the power of modern cloud synchronization, ensuring your team stays aligned, organized, and ahead of the curve.</p>
+            </div>
+            <div style="background: #e8f0fe; height: 200px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 48px;">🚀</div>
+        </div>
+    </section>
+
+    <section id="contact" class="content-section" style="background: linear-gradient(135deg, #f8fbff 0%, #ffffff 100%);">
+        <h2>Contact Us</h2>
+        <p style="text-align: center; color: #5f6368; margin-bottom: 30px;">Have questions? Our team is here to help you scale.</p>
+        <form class="contact-form" onsubmit="event.preventDefault(); alert('Message sent!');">
+            <input type="text" class="contact-input" placeholder="Your Name" required>
+            <input type="email" class="contact-input" placeholder="Email Address" required>
+            <textarea class="contact-input" rows="4" placeholder="How can we help?" required></textarea>
+            <button type="submit" class="contact-btn">Send Message</button>
+        </form>
+    </section>
+
+    <footer>
+        <div class="social-links">
+            <a href="#" aria-label="Facebook">
+                <svg viewBox="0 0 24 24"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1V12h3l-.5 3H13v6.8c4.56-.93 8-4.96 8-9.8z"/></svg>
+            </a>
+            <a href="#" aria-label="Instagram">
+                <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            </a>
+            <a href="#" aria-label="X (Twitter)">
+                <svg viewBox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+            </a>
+        </div>
+        <span>&copy; 2024 SheetOrbit. All rights reserved.</span>
+        <a href="mailto:support@sheetorbit.com">Contact Support</a>
+    </footer>
+
+    <script type="module">
+        import { auth } from './firebase-config.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        const welcomeMsg = document.getElementById('welcomeMessage');
+        const userNameDisp = document.getElementById('userNameDisplay');
+        const authButtons = document.getElementById('authButtons');
+        const topAuthButtons = document.getElementById('topAuthButtons');
+        const topUserActions = document.getElementById('topUserActions');
+        const homeNav = document.querySelector('.home-top-nav');
+
+        // Handle scroll for transparent -> solid transition
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                homeNav.classList.add('scrolled');
+            } else {
+                homeNav.classList.remove('scrolled');
+            }
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const hour = new Date().getHours();
+                let greeting = "Good Evening";
+                if (hour < 12) greeting = "Good Morning";
+                else if (hour < 18) greeting = "Good Afternoon";
+
+                welcomeMsg.innerHTML = `${greeting}, <span id="userNameDisplay">${user.displayName || 'User'}</span>!`;
+                welcomeMsg.style.display = 'block';
+                welcomeMsg.classList.add('fade-in');
+                authButtons.style.display = 'none';
+                topAuthButtons.style.display = 'none';
+                topUserActions.style.display = 'flex';
+
+                const photoURL = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}&background=random`;
+                topUserActions.innerHTML = `
+                    <div class="header-profile-container">
+                        <img src="${photoURL}" class="header-profile-pic" id="profileDropdownTrigger" alt="Profile">
+                        <div class="profile-dropdown" id="profileDropdown" style="right: 0; left: auto;">
+                            <a href="Profile.html">
+                                <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                                Settings
+                            </a>
+                            <a href="#" id="headerLogout">
+                                <svg viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                                Log Out
+                            </a>
+                        </div>
+                    </div>`;
+
+                const trigger = document.getElementById('profileDropdownTrigger');
+                const dropdown = document.getElementById('profileDropdown');
+                
+                trigger.addEventListener('click', (e) => { 
+                    e.stopPropagation(); 
+                    dropdown.classList.toggle('show'); 
+                });
+
+                document.addEventListener('click', () => {
+                    dropdown.classList.remove('show');
+                });
+
+                document.getElementById('headerLogout').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    signOut(auth).then(() => window.location.reload());
+                });
+            }
+        });
+    </script>
+</body>
+</html>

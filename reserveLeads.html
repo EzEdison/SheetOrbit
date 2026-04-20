@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reserve Leads - Leads Tracker</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { 
+            background-color: #f8f9fa; 
+            display: block; 
+            height: auto; 
+            overflow-y: auto; 
+        }
+        .container { background: transparent; overflow: visible; }
+        .integrations-container {
+            padding: 40px 24px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .integration-section {
+            background: transparent;
+            border: none;
+            padding: 0;
+            margin-bottom: 24px;
+        }
+        .integration-section h2 {
+            margin: 0;
+            font-size: 18px;
+            color: #1a73e8;
+            font-weight: 600;
+            text-align: center;
+        }
+        .activity-log {
+            background: #ffffff;
+            color: #3c4043;
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid #e0e0e0;
+            font-family: 'Roboto', sans-serif;
+            font-size: 14px;
+            line-height: 2;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+        .activity-log:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+        }
+        .activity-log div {
+            display: flex;
+            justify-content: flex-start;
+            gap: 12px;
+            border-bottom: 1px solid #f1f3f4;
+            padding: 10px 20px;
+            align-items: flex-start;
+        }
+        .activity-log div:last-child { border-bottom: none; }
+        .log-label {
+            font-weight: 600;
+            min-width: 120px;
+            color: #1a73e8;
+        }
+        .nav-header {
+            background: #ffffff;
+            padding: 20px 40px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        [contenteditable="true"] {
+            outline: none;
+            border-bottom: 1px dashed transparent;
+            padding: 0 4px;
+            transition: background 0.2s, border-color 0.2s;
+            border-radius: 2px;
+            flex: 1;
+            word-break: break-all;
+        }
+        [contenteditable="true"]:hover { background: #f1f3f4; border-bottom-color: #dadce0; }
+        [contenteditable="true"]:focus { background: #e8f0fe; border-bottom: 1px solid #1a73e8; }
+        .category-field {
+            color: #1e8e3e;
+            font-weight: 600;
+            max-width: fit-content;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-header">
+        <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto;">
+            <h1 id="dynamicHeader">SheetOrbit <span class="header-view-type">ReserveLeads</span></h1>
+            <div style="display: flex; gap: 10px;">
+                <a href="Dashboard.html" class="nav-btn">🚀 Dashboard</a>
+                <a href="index.html" class="nav-btn primary">🏠 Home</a>
+            </div>
+        </div>
+    </div>
+    <div class="container">
+        <div class="integrations-container">
+            <div class="integration-section">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 32px;">
+                    <h2>Manage Reserve Leads</h2>
+                    <div style="display: flex; gap: 12px;">
+                        <button id="addReserveBtn" class="nav-btn primary">➕ Add New Reserve</button>
+                        <button id="saveReserveBtn" class="nav-btn primary" style="background: #1e8e3e;">💾 Save Changes</button>
+                    </div>
+                </div>
+                <div id="reserveListContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="globalLoader" class="loading-overlay" style="display: flex;">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <div id="toast">
+        <span class="toast-checkmark">✓</span>
+        <span id="toastMessage">Changes saved</span>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebase-config.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const reserveListContainer = document.getElementById('reserveListContainer');
+        const addReserveBtn = document.getElementById('addReserveBtn');
+        const saveReserveBtn = document.getElementById('saveReserveBtn');
+
+        let isInitialLoad = true;
+        let hasUnsavedChanges = false;
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => { clearTimeout(timeout); func(...args); };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        let currentUser = null;
+
+        function toggleLoader(show) {
+            const loader = document.getElementById('globalLoader');
+            if (loader) loader.style.display = show ? 'flex' : 'none';
+        }
+
+        let toastTimeout;
+        function showToast(message = 'Changes saved') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            if (toast && toastMsg) {
+                toastMsg.textContent = message;
+                toast.classList.add('show');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+            }
+        }
+
+        async function saveReserveLeads(showUI = true) {
+            if (!currentUser || isInitialLoad) return; // Prevent overwriting during initial fetch
+            
+            if (showUI) toggleLoader(true);
+            const entries = [];
+            document.querySelectorAll('.activity-log').forEach(div => {
+                const number = div.querySelector('.number-field').innerText;
+                const note = div.querySelector('.note-field').innerText;
+                const link = div.querySelector('.link-field').innerText;
+                const category = div.querySelector('.category-field').innerText;
+                entries.push({ number, note, link, category });
+            });
+            
+            try {
+                await setDoc(doc(db, "reserveLeads", currentUser.uid), {
+                    leads: entries
+                });
+                hasUnsavedChanges = false;
+                if (showUI) showToast("Reserve leads updated");
+            } catch (err) { 
+                console.error("Sync error:", err); 
+            } finally {
+                if (showUI) toggleLoader(false);
+            }
+        }
+
+        function createReserveHtml(lead) {
+            const div = document.createElement('div');
+            div.className = 'activity-log';
+            div.innerHTML = `
+                <div><span class="log-label">Category:</span> <span class="category-field" contenteditable="true">${lead.category || 'General'}</span></div>
+                <div><span class="log-label">Number:</span> <span class="number-field" contenteditable="true">${lead.number || ''}</span></div>
+                <div><span class="log-label">Note:</span> <span class="note-field" contenteditable="true">${lead.note}</span></div>
+                <div><span class="log-label">Link:</span> <span class="link-field" contenteditable="true">${lead.link}</span></div>
+                <div style="border: none; padding-top: 15px; display: flex; gap: 10px; justify-content: center; padding-left: 0;">
+                    <button class="action-btn save open-btn" style="font-size: 11px; padding: 6px 12px;">🔗 Click to Open Link</button>
+                    <button class="action-btn delete" style="font-size: 11px; padding: 6px 12px;">Remove</button>
+                </div>
+            `;
+            div.querySelector('.open-btn').addEventListener('click', () => {
+                const url = div.querySelector('.link-field').innerText.trim();
+                if (url.startsWith('http')) { window.open(url, '_blank'); }
+                else { alert('Please enter a valid URL starting with http:// or https://'); }
+            });
+            div.querySelector('.delete').addEventListener('click', () => {
+                div.remove();
+                hasUnsavedChanges = true;
+                saveReserveLeads(false);
+            });
+            return div;
+        }
+
+        const debouncedSave = debounce(() => saveReserveLeads(false), 1000);
+        reserveListContainer.addEventListener('input', () => {
+            hasUnsavedChanges = true;
+            debouncedSave();
+        });
+
+        addReserveBtn.addEventListener('click', () => {
+            const newLead = { number: '', note: 'New Note...', link: 'Paste Link Here...', category: 'General' };
+            reserveListContainer.prepend(createReserveHtml(newLead));
+            hasUnsavedChanges = true;
+            saveReserveLeads(false);
+        });
+
+        saveReserveBtn.addEventListener('click', () => saveReserveLeads(true));
+
+        // Global Navigation Interceptor
+        document.querySelectorAll('a[href]').forEach(link => {
+            link.addEventListener('click', async (e) => {
+                if (link.hostname === window.location.hostname && !link.hash) {
+                    e.preventDefault();
+                    toggleLoader(true);
+                    try {
+                        await saveReserveLeads(false);
+                    } finally {
+                        window.location.href = link.href;
+                    }
+                }
+            });
+        });
+
+        window.addEventListener('beforeunload', (e) => {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                
+                if (!isInitialLoad) return; // Prevent overwriting user input on re-auth
+
+                try {
+                    // Profile Header Logic
+                    const header = document.getElementById('dynamicHeader');
+                    const photoURL = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}&background=random`;
+                    
+                    const hour = new Date().getHours();
+                    let greeting = "Good Evening";
+                    if (hour < 12) greeting = "Good Morning";
+                    else if (hour < 18) greeting = "Good Afternoon";
+
+                    header.innerHTML = `
+                        <div class="header-profile-container">
+                            <img src="${photoURL}" class="header-profile-pic" id="profileDropdownTrigger" alt="Profile">
+                            <div class="profile-dropdown" id="profileDropdown">
+                                    <a href="Profile.html">
+                                        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                                        Settings
+                                    </a>
+                                    <a href="#" id="headerLogout">
+                                        <svg viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                                        Log Out
+                                    </a>
+                            </div>
+                        </div>
+                        <span style="color:#5f6368; font-size:14px; margin-left:10px; font-weight:400;">${greeting}, ${user.displayName || 'User'}!</span>
+                        <span style="margin-left: 15px;">SheetOrbit <span class="header-view-type">ReserveLeads</span></span>`;
+                    
+                    const trigger = document.getElementById('profileDropdownTrigger');
+                    const dropdown = document.getElementById('profileDropdown');
+                    trigger.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+                    document.addEventListener('click', () => dropdown.classList.remove('show'));
+                    document.getElementById('headerLogout').addEventListener('click', () => { signOut(auth).then(() => window.location.href = 'LogInPage.html'); });
+
+                    toggleLoader(true);
+
+                    const loaderTimeout = setTimeout(() => {
+                        const loader = document.getElementById('globalLoader');
+                        if (loader && loader.style.display === 'flex') {
+                            toggleLoader(false);
+                            showToast("Request timed out. Please refresh or check connection.");
+                        }
+                    }, 10000);
+                    
+                    // Fetch from dedicated reserveLeads collection
+                    const reserveRef = doc(db, "reserveLeads", user.uid);
+                    const reserveSnap = await getDoc(reserveRef);
+                    
+                    if (reserveSnap.exists()) {
+                        const list = reserveSnap.data().leads || [];
+                        reserveListContainer.innerHTML = '';
+                        list.forEach(lead => reserveListContainer.appendChild(createReserveHtml(lead)));
+                    } else {
+                        // Migration support: check legacy users collection
+                        const legacySnap = await getDoc(doc(db, "users", user.uid));
+                        const list = legacySnap.data()?.reserveLeads || [];
+                        reserveListContainer.innerHTML = '';
+                        list.forEach(lead => reserveListContainer.appendChild(createReserveHtml(lead)));
+                    }
+                    clearTimeout(loaderTimeout);
+                } catch (err) {
+                    console.error("Initialization error:", err);
+                } finally {
+                    isInitialLoad = false;
+                    toggleLoader(false);
+                }
+            } else {
+                window.location.href = 'LogInPage.html';
+            }
+        });
+    </script>
+</body>
+</html>

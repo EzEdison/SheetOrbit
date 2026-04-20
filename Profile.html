@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheetOrbit - Profile Settings</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { 
+            background-color: #f8f9fa; 
+            display: block; 
+            height: auto; 
+            overflow-y: auto; 
+        }
+        .settings-card {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            max-width: 600px;
+            margin: 40px auto;
+        }
+        .settings-group {
+            margin-bottom: 24px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid #f1f3f4;
+        }
+        .settings-group:last-child { border-bottom: none; }
+        .settings-group h2 {
+            font-size: 16px;
+            color: #1a73e8;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        .input-box {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-top: 8px;
+        }
+        .danger-zone {
+            margin-top: 40px;
+            padding: 20px;
+            border: 1px solid #f8d7da;
+            background-color: #fff8f8;
+            border-radius: 12px;
+        }
+        .danger-zone h3 { color: #d93025; font-size: 14px; margin-top: 0; }
+
+        .profile-pic-section {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .profile-pic-container {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto;
+            position: relative;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid #e8f0fe;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .profile-pic-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .upload-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .profile-pic-container:hover .upload-overlay {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav-header">
+        <div style="display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto;">
+            <h1 id="dynamicHeader">SheetOrbit <span class="header-view-type">Settings</span></h1>
+            <a href="index.html" class="nav-btn primary">🏠 Home</a>
+        </div>
+    </div>
+
+    <div class="settings-card">
+        <div class="profile-pic-section">
+            <div class="profile-pic-container" id="profilePicTrigger">
+                <img id="profilePicPreview" src="https://ui-avatars.com/api/?name=User&background=random" alt="Profile">
+                <div class="upload-overlay">
+                    <span>📷</span>
+                </div>
+            </div>
+            <input type="file" id="profilePicInput" style="display:none;" accept="image/*">
+            <p id="picStatusText" style="font-size: 12px; color: #5f6368; margin-top: 12px;">Click circle to change profile picture</p>
+            <button id="savePhotoBtn" class="nav-btn primary" style="margin-top: 12px; display: none;">💾 Save Photo</button>
+        </div>
+
+        <div class="settings-group">
+            <h2>Account Information</h2>
+            <label style="font-size: 13px; font-weight: 600;">Display Name</label>
+            <input type="text" id="displayNameInput" class="input-box" placeholder="Your Name">
+            <button id="saveChangesBtn" class="nav-btn primary" style="margin-top: 16px;">Save Changes</button>
+        </div>
+
+        <div class="settings-group">
+            <h2>Change Password</h2>
+            <p style="font-size: 12px; color: #5f6368; margin-bottom: 12px;">You must re-verify your current password to set a new one.</p>
+            <input type="password" id="currentPassInput" class="input-box" placeholder="Current Password">
+            <input type="password" id="newPassInput" class="input-box" placeholder="New Password" style="margin-top: 8px;">
+            <input type="password" id="confirmPassInput" class="input-box" placeholder="Confirm New Password" style="margin-top: 8px;">
+            <button id="manualPassChangeBtn" class="nav-btn primary" style="margin-top: 16px;">Update Password</button>
+        </div>
+
+        <div class="settings-group">
+            <h2>Preferences</h2>
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+                <span style="font-size: 14px;">Default Startup View</span>
+                <select class="input-box" style="width: auto; margin-top: 0;">
+                    <option>Monthly Tracker</option>
+                    <option>Quarterly Report</option>
+                    <option>Dashboard</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="danger-zone">
+            <h3>Danger Zone</h3>
+            <p style="font-size: 12px; color: #5f6368;">Once you delete your account, there is no going back. Please be certain.</p>
+            <button class="nav-btn" style="color: #d93025; border-color: #f8d7da;">Delete Account</button>
+        </div>
+    </div>
+
+    <div id="globalLoader" class="loading-overlay" style="display: none;">
+        <div class="loader-spinner"></div>
+    </div>
+    <div id="toast">
+        <span class="toast-checkmark">✓</span>
+        <span id="toastMessage">Settings updated</span>
+    </div>
+
+    <script type="module">
+        import { auth, db, storage } from './firebase-config.js';
+        import { onAuthStateChanged, updateProfile, EmailAuthProvider, reauthenticateWithCredential, updatePassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
+        import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const nameInput = document.getElementById('displayNameInput');
+        const profilePicPreview = document.getElementById('profilePicPreview');
+        const profilePicInput = document.getElementById('profilePicInput');
+        const profilePicTrigger = document.getElementById('profilePicTrigger');
+        const saveChangesBtn = document.getElementById('saveChangesBtn');
+        const savePhotoBtn = document.getElementById('savePhotoBtn');
+        const currentPassInput = document.getElementById('currentPassInput');
+        const newPassInput = document.getElementById('newPassInput');
+        const confirmPassInput = document.getElementById('confirmPassInput');
+        const manualPassChangeBtn = document.getElementById('manualPassChangeBtn');
+        const loader = document.getElementById('globalLoader');
+
+        let selectedFile = null;
+        let toastTimeout;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // Profile Header Logic
+                const header = document.getElementById('dynamicHeader');
+                const photoURL = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}&background=random`;
+                
+                const hour = new Date().getHours();
+                let greeting = "Good Evening";
+                if (hour < 12) greeting = "Good Morning";
+                else if (hour < 18) greeting = "Good Afternoon";
+
+                header.innerHTML = `
+                    <div class="header-profile-container">
+                        <img src="${photoURL}" class="header-profile-pic" id="profileDropdownTrigger" alt="Profile">
+                        <div class="profile-dropdown" id="profileDropdown">
+                                <a href="Profile.html">
+                                    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                                    Settings
+                                </a>
+                                <a href="#" id="headerLogout">
+                                    <svg viewBox="0 0 24 24"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                                    Log Out
+                                </a>
+                        </div>
+                    </div>
+                    <span style="color:#5f6368; font-size:14px; margin-left:10px; font-weight:400;">${greeting}, ${user.displayName || 'User'}!</span>
+                    <span style="margin-left: 15px;">SheetOrbit <span class="header-view-type">Settings</span></span>`;
+                
+                const trigger = document.getElementById('profileDropdownTrigger');
+                const dropdown = document.getElementById('profileDropdown');
+                trigger.addEventListener('click', (e) => { e.stopPropagation(); dropdown.classList.toggle('show'); });
+                document.addEventListener('click', () => dropdown.classList.remove('show'));
+                document.getElementById('headerLogout').addEventListener('click', () => { signOut(auth).then(() => window.location.href = 'LogInPage.html'); });
+
+                nameInput.value = user.displayName || '';
+                profilePicPreview.src = user.photoURL || `https://ui-avatars.com/api/?name=${user.displayName || 'User'}&background=random`;
+            } else {
+                window.location.href = 'LogInPage.html';
+            }
+        });
+
+        profilePicTrigger.addEventListener('click', () => profilePicInput.click());
+
+        profilePicInput.addEventListener('change', (e) => {
+            selectedFile = e.target.files[0];
+            if (selectedFile) {
+                profilePicPreview.src = URL.createObjectURL(selectedFile);
+                savePhotoBtn.style.display = 'inline-flex';
+                document.getElementById('picStatusText').textContent = "Previewing new photo...";
+            }
+        });
+
+        savePhotoBtn.addEventListener('click', async () => {
+            if (!selectedFile || !auth.currentUser) return;
+            loader.style.display = 'flex';
+            try {
+                const storageRef = ref(storage, `profile_pics/${auth.currentUser.uid}`);
+                const snapshot = await uploadBytes(storageRef, selectedFile);
+                const downloadURL = await getDownloadURL(snapshot.ref);
+
+                // Update Auth Profile
+                await updateProfile(auth.currentUser, { photoURL: downloadURL });
+                
+                // Update Firestore User Doc for consistency
+                await updateDoc(doc(db, "users", auth.currentUser.uid), {
+                    photoURL: downloadURL
+                });
+
+                profilePicPreview.src = downloadURL;
+                savePhotoBtn.style.display = 'none';
+                document.getElementById('picStatusText').textContent = "Photo saved successfully!";
+                showToast("Your profile is updated");
+            } catch (err) {
+                alert("Error uploading image: " + err.message);
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+
+        saveChangesBtn.addEventListener('click', async () => {
+            const newName = nameInput.value.trim();
+            if (!newName) return;
+            
+            loader.style.display = 'flex';
+            try {
+                await updateProfile(auth.currentUser, { displayName: newName });
+                await updateDoc(doc(db, "users", auth.currentUser.uid), {
+                    name: newName,
+                    displayName: newName
+                });
+                showToast("Your profile is updated");
+            } catch (err) {
+                alert(err.message);
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+
+        manualPassChangeBtn.addEventListener('click', async () => {
+            const currentPass = currentPassInput.value;
+            const newPass = newPassInput.value;
+            const confirmPass = confirmPassInput.value;
+
+            if (!currentPass || !newPass) return alert("Please fill in all password fields.");
+            if (newPass !== confirmPass) return alert("New passwords do not match.");
+
+            loader.style.display = 'flex';
+            try {
+                const user = auth.currentUser;
+                const credential = EmailAuthProvider.credential(user.email, currentPass);
+                
+                await reauthenticateWithCredential(user, credential);
+                await updatePassword(user, newPass);
+                
+                currentPassInput.value = '';
+                newPassInput.value = '';
+                confirmPassInput.value = '';
+                showToast("Password updated successfully!");
+            } catch (err) {
+                alert("Error: " + err.message);
+            } finally {
+                loader.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

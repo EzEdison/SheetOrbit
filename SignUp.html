@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheetOrbit - Sign Up</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            background-color: #fdfdfd;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(26, 115, 232, 0.04) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(23, 78, 166, 0.02) 0px, transparent 50%),
+                url("data:image/svg+xml,%3Csvg width='24' height='24' viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000000' fill-opacity='0.02' fill-rule='evenodd'%3E%3Ccircle cx='2' cy='2' r='1'/%3E%3C/g%3E%3C/svg%3E");
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .auth-card {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+        }
+        .auth-card h1 {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1a73e8;
+            margin-bottom: 8px;
+            justify-content: center;
+            letter-spacing: -1px;
+        }
+        .auth-card p {
+            color: #5f6368;
+            margin-bottom: 32px;
+            font-size: 14px;
+        }
+        .form-group {
+            text-align: left;
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #3c4043;
+            font-size: 13px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px 16px;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #1a73e8;
+            box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+        }
+        .auth-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #1a73e8 0%, #174ea6 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+        .auth-btn:hover {
+            transform: translateY(-1px);
+            opacity: 0.95;
+        }
+        .auth-footer {
+            margin-top: 24px;
+            font-size: 14px;
+            color: #5f6368;
+        }
+        .auth-footer a {
+            color: #1a73e8;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .auth-btn:disabled {
+            background: #dadce0;
+            cursor: not-allowed;
+            transform: none;
+            opacity: 1;
+            color: #5f6368;
+        }
+        @media (max-width: 480px) {
+            .auth-card {
+                padding: 32px 20px;
+            }
+            .auth-card h1 {
+                font-size: 24px;
+            }
+            body {
+                padding: 20px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="nav-btn primary" style="position: absolute; top: 24px; left: 24px;">🏠 Home</a>
+    <div class="auth-card">
+        <h1>SheetOrbit</h1>
+        <p>Start managing your leads effectively today.</p>
+        <div id="errorMessage" style="display:none; color: #d93025; background: #fce8e6; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 13px; font-weight: 500;"></div>
+        <form id="signupForm">
+            <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" placeholder="John Doe" required>
+            </div>
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="john@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Create a password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirm">Confirm Password</label>
+                <input type="password" id="confirm" placeholder="Repeat your password" required>
+            </div>
+            <button type="submit" class="auth-btn">Create Account</button>
+        </form>
+        <div class="auth-footer">
+            Already have an account? <a href="LogInPage.html">Log In</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebase-config.js';
+        import { createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        document.getElementById('signupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = e.target.querySelector('button');
+            const originalText = submitBtn.innerText;
+            const errorDiv = document.getElementById('errorMessage');
+
+            // Start Loading State
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Creating Account...";
+            errorDiv.style.display = 'none';
+
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm').value;
+
+            if (password !== confirm) {
+                errorDiv.innerText = "Passwords do not match";
+                errorDiv.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerText = originalText;
+                return;
+            }
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(userCredential.user, { displayName: name });
+                
+                // Initialize the user's document in Firestore
+                await setDoc(doc(db, "users", userCredential.user.uid), {
+                    name: name,
+                    email: email,
+                    hiddenColumns: [],
+                    photoURL: `https://ui-avatars.com/api/?name=${name}&background=random`,
+                    createdAt: new Date().toISOString()
+                });
+
+                // Initialize the separate leads tracker document
+                await setDoc(doc(db, "leadsTracker", userCredential.user.uid), {
+                    leads: [],
+                    columnLabels: {},
+                    hiddenColumns: []
+                });
+
+                // Initialize the separate reserve leads document
+                await setDoc(doc(db, "reserveLeads", userCredential.user.uid), {
+                    leads: []
+                });
+
+                // Initialize the separate integration logs document
+                await setDoc(doc(db, "integrationLogs", userCredential.user.uid), {
+                    logs: []
+                });
+
+                window.location.href = 'index.html';
+            } catch (error) {
+                errorDiv.innerText = error.message;
+                errorDiv.style.display = 'block';
+                // Reset Loading State on Error
+                submitBtn.disabled = false;
+                submitBtn.innerText = originalText;
+            }
+        });
+    </script>
+</body>
+</html>

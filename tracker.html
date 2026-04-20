@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SheetOrbit - Monthly Tracker</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="main-app-header">
+            <h1>SheetOrbit <span class="header-view-type">MonthlyView</span></h1>
+            <a href="index.html" class="nav-btn primary">🏠 Home</a>
+        </div>
+        <div class="controls">
+            <input type="text" id="search" placeholder="Search leads...">
+            <div class="month-navigation">
+                <button id="prevMonth">◀</button>
+                <span id="currentMonthDisplay"></span>
+                <button id="nextMonth">▶</button>
+            </div>
+            <button id="addRow" class="nav-btn primary hidden">➕ Add Row</button>
+            <button id="quarterlyReportBtn" class="nav-btn">📊 Quarterly Report</button>
+            <button id="exportCsv" class="nav-btn">📥 Export CSV</button>
+            <a href="Dashboard.html" class="nav-btn">🚀 Dashboard</a>
+            <a href="reserveLeads.html" class="nav-btn">📋 Reserve Leads</a>
+            <a href="integrations.html" class="nav-btn">⚙️ Integrations</a>
+        </div>
+        <div id="summaryBar" class="summary-bar"></div>
+        <div class="table-container">
+            <table id="leadsTable">
+            <thead>
+                <tr>
+                    <th data-sort="created"><span id="dateHeaderLabel">DATE</span> <button id="scrollToToday" class="today-scroll-btn">📍</button></th>
+                    <th id="workDaysHeader" class="hidden">W. DAYS</th>
+                    <th data-sort="coldLead" class="col-cold" contenteditable="true">COLD</th>
+                    <th data-sort="warmLead" class="col-warm" contenteditable="true">WARM</th>
+                    <th data-sort="hotLead" class="col-hot" contenteditable="true">HOT</th>
+                    <th data-sort="newLead" class="col-new" contenteditable="true">NEW</th>
+                    <th data-sort="oldLead" class="col-old" contenteditable="true">OLD</th>
+                    <th data-sort="lead">LEAD</th>
+                    <th data-sort="notInterested">NOT INT.</th>
+                    <th data-sort="dnc">DNC</th>
+                    <th data-sort="sold">SOLD</th>
+                    <th data-sort="listed">LISTED</th>
+                    <th data-sort="buyer">BUYER</th>
+                    <th data-sort="followup">FOLLOWUP</th>
+                    <th data-sort="correctNumber">CORR. #</th>
+                    <th data-sort="wrongNumber">WRONG #</th>
+                    <th data-sort="noAnswer">NO ANS.</th>
+                    <th data-sort="dncCorrect">DNC CORR.</th>
+                    <th data-sort="dncWrong">DNC WRG.</th>
+                    <th data-sort="deadNumber">DEAD #</th>
+                    <th data-sort="total">TOTAL</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody> 
+            <tfoot></tfoot>
+        </table>
+        </div>
+    </div>
+    <div id="globalLoader" class="loading-overlay"><div class="loader-spinner"></div></div>
+    <div id="toast"><span class="toast-checkmark">✓</span><span id="toastMessage">Changes saved</span></div>
+    <script type="module" src="script.js"></script>
+</body>
+</html>
